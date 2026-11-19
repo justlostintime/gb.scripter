@@ -1,7 +1,7 @@
 # Gambas Project File 3.0
 Title=gb.scripter
 Startup=TestLibraryNaming
-Version=3.22.1
+Version=3.22.3
 Component=gb.eval
 Component=gb.image
 Component=gb.pcre
@@ -16,15 +16,14 @@ Translate=1
 Language=en_US
 Type=Library
 ShowDeprecated=1
-ForceBytecodeVersion=3.18
 Maintainer=Westwood Justlostiontime
 Vendor=westwood
 Address=justlostintime@gmail.com
 Url=https://github.com/justlostintime
 License=General Public License
 Prefix=1
-PackageName=westwood-gb-scripter-3.22.1
-PackageLastVersion="3.22.1"
+PackageName=westwood-gb-scripter-3.22.3
+PackageLastVersion="3.22.3"
 CreateEachDirectory=1
 RuntimeVersion="3.21"
 Packager=1

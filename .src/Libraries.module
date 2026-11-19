@@ -27,7 +27,7 @@ Public Sub ConfigureLibraries()
 
   $aLibraryPaths.Add(User.home &/ "/.local/share/" &/ gbsver &/ "lib")
 
-  $aLibraryPaths.Add("/usr/lib" &/ gbsver)
+  $aLibraryPaths.Add(Env["APPDIR"] &/ "/usr/lib" &/ gbsver)    ' APPDIR is only set inside an AppImage
 
   If Exist("usr/lib/" &/ System.Architecture) Then
     $aLibraryPaths.Add("usr/lib/" &/ System.Architecture &/ gbsver)
