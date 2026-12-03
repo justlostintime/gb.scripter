@@ -268,6 +268,8 @@ lExecuteProject:
       Endif
 
       Dim sFileName As String
+      Dim sBuildDir As String = ""
+      Dim sArchiveOut As String
       If $oContext.$bPlugin Then
         If Not Exist(sCacheDir &/ "plugins") Then
           Try Mkdir sCacheDir &/ "plugins"
@@ -291,17 +293,28 @@ lExecuteProject:
       Else
         sFileName = sName
         $sArchivePath = CacheEntry(sCacheDir, sName)
-        If Not IsDir(File.Dir($sArchivePath)) Then Mkdir File.Dir($sArchivePath)
+        ' gba3 writes a fixed .temp.gambas in the output folder, so with several gsh running two different
+        ' programs could swap archives. Each process builds in its own folder and moves the archive into place.
+        sBuildDir = File.Dir($sArchivePath) &/ ".build." & CStr(Application.Id)
+        Try Shell.MkDir(sBuildDir)
         verbose("Cache=" & Quote(sCacheDir) & ", md5 =" & Quote($sMd5) & ", FileName=" & Quote(sFileName) & ",sPath=" & Quote($sPath))
       Endif
 
-      Dim ArchiveCmd As String[] = [System.Path &/ "bin/gba" & System.Version, "-o", $sArchivePath, $sPrjPath]
+      sArchiveOut = IIf(sBuildDir, sBuildDir &/ File.Name($sArchivePath), $sArchivePath)
+      Dim ArchiveCmd As String[] = [System.Path &/ "bin/gba" & System.Version, "-o", sArchiveOut, $sPrjPath]
       If $oContext.$bVerbose Then ArchiveCmd.Add("-v", 1)
       Verbose(ArchiveCmd.Join(" "))
 
       Exec ArchiveCmd To sRes
 
       verbose(sRes)
+
+      If sBuildDir Then
+        Try Move sArchiveOut Kill $sArchivePath      ' one rename: other processes see the old or the new archive, never part of one
+        Dim sMoveError As String = IIf(Error, Error.Text, "")
+        Try Shell.RmDir(sBuildDir)
+        If sMoveError Then CompileError($sArchivePath, 0, ("Unable to store the compiled script") & ": " & sMoveError)
+      Endif
 
       If $oContext.$bPlugin Then
         Try Kill sCacheDir &/ sFileName
@@ -405,27 +418,41 @@ End
 
 '' Remove cached scripts not used for 30 days, at most once a day (the .pruned file holds the date of the last run).
 '' Last use is the newer of the archive's access and modification dates, gbr3 reads the archive on every run.
+'' Several gsh may use the cache at once, so only things that can not be in use are removed: build folders
+'' older than a day (left by a process killed while compiling) and name folders that were already empty
+'' and unchanged for a day.
 Private Sub PruneCache(sCacheDir As String)
 
   Dim sMark As String = sCacheDir &/ ".pruned"
   Dim dLimit As Date = DateAdd(Now, gb.Day, -30)
-  Dim sDir, sInfo, sArchive As String
+  Dim dDay As Date = DateAdd(Now, gb.Day, -1)
+  Dim sDir, sPath, sInfo, sArchive, sBuild As String
   Dim dUsed As Date
 
-  If Exist(sMark) And If Stat(sMark).LastModified > DateAdd(Now, gb.Day, -1) Then Return
+  If Exist(sMark) And If Stat(sMark).LastModified > dDay Then Return
   File.Save(sMark, "")
 
   For Each sDir In Dir(sCacheDir, "*", gb.Directory)
-    For Each sInfo In Dir(sCacheDir &/ sDir, "*.info", gb.File)
-      sArchive = sCacheDir &/ sDir &/ Left(sInfo, -5)
+    sPath = sCacheDir &/ sDir
+
+    If Dir(sPath).Count = 0 Then
+      If Stat(sPath).LastModified < dDay Then Try Rmdir sPath
+      Continue
+    Endif
+
+    For Each sBuild In Dir(sPath, ".build.*", gb.Directory)
+      If Stat(sPath &/ sBuild).LastModified < dDay Then Try Shell.RmDir(sPath &/ sBuild)
+    Next
+
+    For Each sInfo In Dir(sPath, "*.info", gb.File)
+      sArchive = sPath &/ Left(sInfo, -5)
       If Exist(sArchive) Then
         dUsed = Max(Stat(sArchive).LastAccess, Stat(sArchive).LastModified)
         If dUsed >= dLimit Then Continue
         Try Kill sArchive
       Endif
-      Try Kill sCacheDir &/ sDir &/ sInfo
+      Try Kill sPath &/ sInfo
     Next
-    Try Rmdir sCacheDir &/ sDir          ' fails and is kept while it still holds entries
   Next
 
 Catch
