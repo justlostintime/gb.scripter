@@ -29,10 +29,8 @@ Public Sub _Call($oContext As Context, sPath As String, Optional sProjectLocatio
     Else
       $sPrjPath = Temp("project")
     Endif
-    If Exist($sPrjPath) Then
-      Dim rmresult As String = ""
-      Exec ["rm", "-r", $sPrjPath] Wait To rmresult
-    Endif
+    ' removed in this process: starting rm took longer than the removal itself
+    If Exist($sPrjPath) Then Try Shell.RmDir($sPrjPath)
   Endif
 
   Verbose(("Create project") & ": " & $sPrjPath)

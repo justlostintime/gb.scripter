@@ -1,3 +1,6 @@
+* Thu Dec 03 2026 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.5
+- Faster compile: the previous temporary project is removed in the process instead of by starting rm, about 2.5 ms less per compiled script
+
 * Thu Dec 03 2026 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.4
 - Release of the script cache fix: cache in ~/.cache/gambas3/gb.scripter, needs gb.hash
 - Each process compiles in its own build folder, gsh running at the same time could get each others programs; prune removes stale build folders, empty folders only after a day
