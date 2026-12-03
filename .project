@@ -1,14 +1,14 @@
 # Gambas Project File 3.0
 Title=gb.scripter
 Startup=TestLibraryNaming
-Version=3.22.3
+Version=3.22.4
 Component=gb.eval
+Component=gb.hash
 Component=gb.image
 Component=gb.pcre
 Component=gb.util
 Component=gb.xml
 Component=gb.highlight
-Component=gb.hash
 StartupEnvironment=GB_PCODE_VERSION=3.18
 Description="Scripter Component, execute scripts and load script based plugins"
 Authors="Westwood justlostintime"
@@ -23,8 +23,8 @@ Address=justlostintime@gmail.com
 Url=https://github.com/justlostintime
 License=General Public License
 Prefix=1
-PackageName=westwood-gb-scripter-3.22.3
-PackageLastVersion="3.22.3"
+PackageName=westwood-gb-scripter-3.22.4
+PackageLastVersion="3.22.4"
 CreateEachDirectory=1
 RuntimeVersion="3.21"
 Packager=1
