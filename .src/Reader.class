@@ -159,8 +159,8 @@ Public Sub _New(Optional cContext As Context = Null, SourceFile As String = "", 
   Else If SourceFile = "" Then
     SourceBuffer = GetStdio()
   Else
-    $oContext.$aIncFiles.Add(SourceFile)
-    $oContext.$aIncFiles.Add(Stat(SourceFile).LastModified)
+    ' the main script is not added to $aIncFiles: the cache key is the md5 of its text, and gb.scripter
+    ' callers like ScripterExecute rewrite it on every call, so its date would make the cache miss always
     SourceBuffer = GetFile(SourceFile)
     Verbose("Processing Script File : " & File.Name(SourceFile))
   Endif

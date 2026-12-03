@@ -1,3 +1,9 @@
+* Thu Dec 03 2026 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.3
+- Fix script cache: always recompiled, cache moved to ~/.cache/gambas3/gb.scripter, md5 from gb.hash, prune entries unused for 30 days
+
+* Sat Nov 21 2026 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.3
+- Update for the appimage bug
+
 * Thu Nov 19 2026 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.3
 - add support for appimage build
 

@@ -52,7 +52,7 @@ End
 Public Sub ScripterMain(aArgs As String[], Optional NoWaitComplete As Boolean = False, ExecPlugin As Object = Null, PluginParameters As Variant[] = []) As Variant
 
   Dim sName As String
-  Dim sCacheDir As String = File.Dir(File.Dir(Temp$())) &/ "script-cache"
+  Dim sCacheDir As String = CacheDir()
   Dim sRes As String
   Dim bCompile As Boolean
   Dim sDir As String
@@ -62,7 +62,7 @@ Public Sub ScripterMain(aArgs As String[], Optional NoWaitComplete As Boolean = 
   With $oContext
     ' System.language = "fr_FR"
 
-    If Not Exist(sCacheDir) Then Mkdir sCacheDir
+    If Not IsDir(sCacheDir) Then Try Shell.MkDir(sCacheDir)
 
     If Not .$bTestMode Then        ' for testmode the test suite will set the parameters and paths
       $sPath = ParseArgs($oContext, aArgs)
@@ -168,22 +168,21 @@ Public Sub ScripterMain(aArgs As String[], Optional NoWaitComplete As Boolean = 
         'Endif
       Else
         If $bExecProjectDirectory Then
-          Exec ["md5sum", $sPath &/ ".project"] To $sMd5
+          $sMd5 = SourceHash(File.Load($sPath &/ ".project"))
         Else
-          Exec ["md5sum", $sPath] To $sMd5
+          $sMd5 = SourceHash(File.Load($sPath))
         Endif
       Endif
 
     Else
 
-      Shell ("echo '" & $sPath & "'|md5sum") To $sMd5
+      $sMd5 = SourceHash($sPath)
 
     Endif
 
     If $sMd5 = "" Then    ' when there is no path or the source inside the archive then this returns nil
       bCompile = True
     Else
-      $sMd5 = Scan($sMd5, "* *")[0]
       If $oContext.$bFast Then $sMd5 &= "-f"
 
       If $oContext.$bNoCache Or $oContext.$bExecuteFromArgs Then
@@ -199,8 +198,8 @@ Public Sub ScripterMain(aArgs As String[], Optional NoWaitComplete As Boolean = 
           $sExecutable = sCacheDir &/ File.BaseName($sPath) & ".gambas"
           $sStartupClass = File.BaseName($sPath)
         Else
-          sCheckCachePath = sCacheDir &/ $sMd5
-          sCheckFileName = sName
+          sCheckCachePath = CacheEntry(sCacheDir, sName)
+          sCheckFileName = ""
         Endif
         If Not Exist(sCheckCachePath &/ sCheckFileName) Then
           bCompile = True
@@ -290,11 +289,9 @@ lExecuteProject:
           Endif
         Endif
       Else
-        If Not Exist(sCacheDir &/ $sMd5) Then
-          Mkdir sCacheDir &/ $sMd5
-        Endif
         sFileName = sName
-        $sArchivePath = sCacheDir &/ $sMd5 &/ sFilename
+        $sArchivePath = CacheEntry(sCacheDir, sName)
+        If Not IsDir(File.Dir($sArchivePath)) Then Mkdir File.Dir($sArchivePath)
         verbose("Cache=" & Quote(sCacheDir) & ", md5 =" & Quote($sMd5) & ", FileName=" & Quote(sFileName) & ",sPath=" & Quote($sPath))
       Endif
 
@@ -316,13 +313,14 @@ lExecuteProject:
       If $oContext.$bPlugin Then
         File.Save(sCacheDir &/ "plugins" &/ $sMd5 & ".info", $oContext.$aIncFiles.Join("\n"))
       Else
-        File.Save(sCacheDir &/ $sMd5 & ".info", $oContext.$aIncFiles.Join("\n"))
+        File.Save(CacheEntry(sCacheDir, sName) & ".info", $oContext.$aIncFiles.Join("\n"))
+        PruneCache(sCacheDir)
       Endif
 
     Endif
 
     If Not $oContext.$bBuildOnly Then
-      $sArchivePath = sCacheDir &/ $sMd5 &/ sName
+      $sArchivePath = CacheEntry(sCacheDir, sName)
       Dim RunParms As String[] = [System.Path &/ "bin/gbr" & System.Version, "-a", $sPath, $sArchivePath]
       If $oContext.$bTrace Then RunParms.add("-t", 1)
       $aAppArgs.Insert(RunParms, 0)
@@ -384,6 +382,67 @@ lExecuteProject:
 
 End
 
+'' The directory where compiled scripts are cached, under the user's own cache directory,
+'' like the gb.jit cache: $XDG_CACHE_HOME/gambas3/gb.scripter or ~/.cache/gambas3/gb.scripter
+Public Function CacheDir() As String
+
+  Dim sDir As String = Env["XDG_CACHE_HOME"]
+
+  If Not sDir Then sDir = User.Home &/ ".cache"
+  Return sDir &/ "gambas3/gb.scripter"
+
+End
+
+'' The compiled archive of a script in the cache: <cache>/<name>/<name>.<hash>, its include list in <name>.<hash>.info.
+'' The archive keeps the script name before the hash, gbr3 takes Application.Name from the archive file name.
+Private Function CacheEntry(sCacheDir As String, sName As String) As String
+
+  Dim sBase As String = File.BaseName(sName)
+
+  Return sCacheDir &/ sBase &/ sBase & "." & $sMd5
+
+End
+
+'' Remove cached scripts not used for 30 days, at most once a day (the .pruned file holds the date of the last run).
+'' Last use is the newer of the archive's access and modification dates, gbr3 reads the archive on every run.
+Private Sub PruneCache(sCacheDir As String)
+
+  Dim sMark As String = sCacheDir &/ ".pruned"
+  Dim dLimit As Date = DateAdd(Now, gb.Day, -30)
+  Dim sDir, sInfo, sArchive As String
+  Dim dUsed As Date
+
+  If Exist(sMark) And If Stat(sMark).LastModified > DateAdd(Now, gb.Day, -1) Then Return
+  File.Save(sMark, "")
+
+  For Each sDir In Dir(sCacheDir, "*", gb.Directory)
+    For Each sInfo In Dir(sCacheDir &/ sDir, "*.info", gb.File)
+      sArchive = sCacheDir &/ sDir &/ Left(sInfo, -5)
+      If Exist(sArchive) Then
+        dUsed = Max(Stat(sArchive).LastAccess, Stat(sArchive).LastModified)
+        If dUsed >= dLimit Then Continue
+        Try Kill sArchive
+      Endif
+      Try Kill sCacheDir &/ sDir &/ sInfo
+    Next
+    Try Rmdir sCacheDir &/ sDir          ' fails and is kept while it still holds entries
+  Next
+
+Catch
+  Verbose(("Unable to prune the script cache") & ": " & Error.Text)
+
+End
+
+'' The cache key of a script: the md5 of its text and the Gambas version that compiles it,
+'' so archives made by another Gambas version (an AppImage for example) are not reused
+Private Function SourceHash(sSource As String) As String
+
+  ' a library loaded by path (gsh) does not load its components, so load gb.hash here
+  If Not Component.IsLoaded("gb.hash") Then Component.Load("gb.hash")
+  Return LCase(Hash.Md5(sSource & "\n" & System.FullVersion))
+
+End
+
 Public Function IsValid(sPath As String) As Boolean
 
   Dim aFileInfo As String[]
@@ -393,8 +452,9 @@ Public Function IsValid(sPath As String) As Boolean
 
   aFileInfo = Split(File.Load(sPath), "\n")
 
+  ' pairs of path and modification time; the main script is not listed, its text is in the md5
   For i = 0 To aFileInfo.Max Step 2
-    If Stat(aFileInfo[i]).LastModified > CDate(aFileInfo[i + 1]) Then Return False
+    If CStr(Stat(aFileInfo[i]).LastModified) <> aFileInfo[i + 1] Then Return False
   Next
 
   Return True

@@ -8,6 +8,7 @@ Component=gb.pcre
 Component=gb.util
 Component=gb.xml
 Component=gb.highlight
+Component=gb.hash
 StartupEnvironment=GB_PCODE_VERSION=3.18
 Description="Scripter Component, execute scripts and load script based plugins"
 Authors="Westwood justlostintime"
