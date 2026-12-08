@@ -1,3 +1,6 @@
+* Mon Dec 07 2026 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.6
+- Cached scripts are compiled again when a library they use changes: the library files and their folders are checked with the include files. Before, a library removed or renamed by a new version (sharedmem:3.24-3.99 to 3.25-3.99) made every cached script that used it fail with Cannot open file
+
 * Thu Dec 03 2026 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.5
 - Faster compile: the previous temporary project is removed in the process instead of by starting rm, about 2.5 ms less per compiled script
 

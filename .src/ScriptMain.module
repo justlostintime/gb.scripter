@@ -5,6 +5,10 @@
 
 'Export
 
+' Changed when the cache records more about a script: archives cached by an older version are then not used,
+' they did not list their libraries in the .info file (3.22.5 and before). PruneCache removes them later
+Private Const CacheFormat As String = "2 libraries"
+
 Public $oContext As New Context          ' Global variables
 Public $sPath As String
 
@@ -323,6 +327,7 @@ lExecuteProject:
         $sStartupClass = ScriptPreProcess["Startup"]
       Endif
       'Exec [System.Path &/ "bin/gba" & System.Version, "-o", $oContext.$sArchivePath, $oContext.$sPrjPath] To sRes
+      AddLibraryFiles()
       If $oContext.$bPlugin Then
         File.Save(sCacheDir &/ "plugins" &/ $sMd5 & ".info", $oContext.$aIncFiles.Join("\n"))
       Else
@@ -460,13 +465,39 @@ Catch
 
 End
 
-'' The cache key of a script: the md5 of its text and the Gambas version that compiles it,
-'' so archives made by another Gambas version (an AppImage for example) are not reused
+'' The cache key of a script: the md5 of its text, the Gambas version that compiles it, so archives made by
+'' another Gambas version (an AppImage for example) are not reused, and CacheFormat
 Private Function SourceHash(sSource As String) As String
 
   ' a library loaded by path (gsh) does not load its components, so load gb.hash here
   If Not Component.IsLoaded("gb.hash") Then Component.Load("gb.hash")
-  Return LCase(Hash.Md5(sSource & "\n" & System.FullVersion))
+  Return LCase(Hash.Md5(sSource & "\n" & System.FullVersion & "\n" & CacheFormat))
+
+End
+
+'' The libraries the script was compiled with go in the .info list with their folders. The archive names each
+'' library by its full file path, so a library removed or renamed (a new version), rebuilt, or a newer version
+'' put next to it in its folder, makes the cached archive invalid and the script is compiled again
+Private Sub AddLibraryFiles()
+
+  Dim sLibrary As String
+
+  For Each sLibrary In Libraries.$cLibraries
+    AddInfoFile(sLibrary)
+    AddInfoFile(File.Dir(sLibrary))
+  Next
+
+End
+
+Private Sub AddInfoFile(sPath As String)
+
+  Dim i As Integer
+
+  For i = 0 To $oContext.$aIncFiles.Max Step 2          ' pairs of path and modification time
+    If $oContext.$aIncFiles[i] = sPath Then Return      ' two libraries in one folder: the folder once
+  Next
+  $oContext.$aIncFiles.Add(sPath)
+  $oContext.$aIncFiles.Add(Stat(sPath).LastModified)
 
 End
 

@@ -1,6 +1,6 @@
 [Component]
 Key=gb.scripter
-Version=3.22.5
+Version=3.22.6
 Authors=Westwood justlostintime
 Needs=XML
 Requires=gb.eval,gb.xml,gb.util,gb.highlight,gb.pcre,gb.image,gb.hash
