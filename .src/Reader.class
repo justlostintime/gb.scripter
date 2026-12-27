@@ -80,6 +80,8 @@ Public ProgramPositions As New Variant[]                                ' Positi
 '' This can be used to find Eash class definition and it's location in the  in a script.
 Public GlobalItemPosition As New Integer[]                              ' Position of each Globaly define variable
 
+Public _ProgramOrigin As New Integer[]                                   ' Where each program line comes from (SourceMap)
+
 Public _sSourceFile As String = ""                                       ' The Source File hidden used by Generate Lazy script for error reporting
 
 Private BlockDefined As New Collection(gb.ignorecase)                    ' Collection of defined blocks
@@ -221,6 +223,7 @@ Private Sub TokenizeFile(SourceBuffer As String)
   Dim bDoFilter As Boolean = (ScriptFilter.count > 0)
   Dim bDoAlias As Boolean = (ScriptAlias.count > 0)
   Dim bDoLinePreProcess As Boolean = (ScriptSetPreProcessPlugins.HasLinePreProcess())
+  Dim iAliasLines As Integer                                             ' lines added by an alias still to read: they keep the alias's line number
 
   Dim bInSub As Boolean = False
 
@@ -231,8 +234,9 @@ Private Sub TokenizeFile(SourceBuffer As String)
   If $oContext.$bPlugin Then $sEntryPoint = "_Call"
 
   CurrentLineNumber.Push(0)
+  SourceMap.KeepSource(cIncludeStack.last, SourceBuffer)
 
-  SourceList = Split(SourceBuffer, "\n", "", True)
+  SourceList = Split(SourceBuffer, "\n")                                 ' empty lines are kept: they are counted, then skipped
 
   If ScriptSetPreProcessPlugins.HasProgramPreProcess() Then
     SourceList = ScriptApplyPreProgPlugins(SourceList)
@@ -256,19 +260,24 @@ Private Sub TokenizeFile(SourceBuffer As String)
       SourceList[SourceIndex] = ScriptApplyLinePlugins(SourceList[Sourceindex])
     Endif
 
+    If iAliasLines > 0 Then
+      Dec iAliasLines
+    Else
+      Inc CurrentLineNumber.last
+    Endif
+
     If bDoAlias Then
       Dim sLines As String[] = ScriptApplyAlias(SourceList[SourceIndex], ScriptAlias)
       SourceList[SourceIndex] = sLines[0]
       If sLines.count > 1 Then
         sLines.Remove(0)
         SourceList.insert(sLines, SourceIndex + 1)
+        iAliasLines += sLines.Count
       Endif
     Endif
 
     sLine = SourceList[SourceIndex]
     Inc SourceIndex
-
-    Inc CurrentLineNumber.last
 
     If bDoFilter Then
       If ScriptApplyKeywordFilter(sLine, ScriptFilter, CurrentLineNumber.last, cIncludeStack.last) Then 'filter the script if needed True means error
@@ -453,7 +462,7 @@ Private Sub TokenizeFile(SourceBuffer As String)
       Endif
     Else If aTypes.count = 2 And If symbols[0] == "CLASSREF" And If aTypes[1] = Highlight.symbol
       sline = Replace(sLine, "ClassRef", "Class", gb.ignorecase)
-      $oContext.$sProgramHeader &= sLine & "\n"
+      $oContext.$sProgramHeader &= SourceMap.Tag(sLine, SourceMap.Origin(cIncludeStack.last, CurrentLineNumber.last)) & "\n"
       Continue
     Endif
 
@@ -463,6 +472,7 @@ ContinueRecord:
     ProgramSymbols.Add(Highlight.symbols)
     ProgramTypes.Add(Highlight.types)
     ProgramPositions.Add(Highlight.Positions)
+    _ProgramOrigin.Add(SourceMap.Origin(cIncludeStack.last, CurrentLineNumber.last))
 
     'Next
   Wend
@@ -491,6 +501,7 @@ Private Sub ProcessClass(name As String, Start As Integer, DefLine As Integer, O
 
   Verbose("Defining " & ClassType & " : " & name & (" in script file : ") & UnQuote(File.Name(cIncludeStack.last)) & "." & DefLine)
   cDef = New ClassDef(name, ProgramLines.Extract(start, -1), ProgramSymbols.Extract(start, -1), ProgramTypes.Extract(start, -1), ProgramPositions.Extract(start, -1), ClassType)
+  cDef.aOrigin = _ProgramOrigin.Extract(start, -1)
   cDef.iLineNumber = DefLine
   cDef.sDefinedIn = cIncludeStack.last
   Return cDef
@@ -771,6 +782,13 @@ End
 Public Sub getBlocks() As Collection
 
   Return BlockDefined
+
+End
+
+'' Adds to each program line the tag of where it comes from (SourceMap), once all the lines are read
+Public Sub _TagLines()
+
+  ProgramLines = SourceMap.TagLines(ProgramLines, _ProgramOrigin)
 
 End
 

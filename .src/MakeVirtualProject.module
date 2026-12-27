@@ -10,6 +10,8 @@ Public Sub _Call($oContext As Context, sPath As String, Optional sProjectLocatio
   Dim sPrjFileContent As String
   Dim RootModule As String = ""
 
+  SourceMap.Clear()
+
   $oContext.$sFinalProgram = ""
   $oContext.$sStructures = ""
   $oContext.$sProgramHeader = ""
@@ -91,9 +93,9 @@ Public Sub _Call($oContext As Context, sPath As String, Optional sProjectLocatio
     Error "Project file {\n"; sPrjFileContent; "\n}"
     Error $oContext.$sPreambleHeader
     Error $oContext.$sCompilerOptions
-    Error $oContext.$sStructures
-    Error $oContext.$sProgramHeader
-    Error $oContext.$sFinalProgram
+    Error SourceMap.Strip($oContext.$sStructures)
+    Error SourceMap.Strip($oContext.$sProgramHeader)
+    Error SourceMap.Strip($oContext.$sFinalProgram)
   Endif
 
   ' Create a property for each public defined in the script
@@ -120,6 +122,7 @@ Public Sub _Call($oContext As Context, sPath As String, Optional sProjectLocatio
   If $oContext.$sProgramHeader <> "" Then ProgramBegins &= $oContext.$sProgramHeader
   If $oContext.$bPlugin Then ProgramBegins &= PluginInfo()
   If $oContext.$sFinalProgram <> "" Then ProgramBegins &= $oContext.$sFinalProgram
+  ProgramBegins = SourceMap.Strip(ProgramBegins, File.Name(RootModule))
   Print #$hOutFile, ProgramBegins
   If Verbose.$bVerboseOn Then
     Verbose(("Before Compile") & "--------------------------------------------------")

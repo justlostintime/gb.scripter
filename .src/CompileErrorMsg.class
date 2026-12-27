@@ -5,12 +5,15 @@
 
 Export
 
-Public LineNumber As Integer = 0          '' The line number the error occured on
-Public FileName As String = ""            '' The name of the file that the error occured in
+Public LineNumber As Integer = 0          '' The line number the error occured on, in the generated file FileName
+Public FileName As String = ""            '' The name of the generated file that the error occured in
+Public ScriptLine As Integer = 0          '' The line of the script, or of a file it includes, that the error is in. 0 when it is not known
+Public ScriptFile As String = ""          '' The script file that line is in
 Public Position As Integer = 0            '' The position of the line that the error occured
 Public Message As String = ""             '' The error message returned by the compiler
 Public msgType As String = ""             '' Error type field
 Public text As String = ""                '' The original message returned by the compiler
+Private $sPlain As String                 ' the message alone
 
 '' New object CompileErrorMsg created
 '' Sample input  "MMain.module:7:7: error: Unknown identifier: Prints\n"
@@ -28,5 +31,44 @@ Public Sub _new(ErrorAsText As String)
   Endif
 
   text = ErrorAsText
+  $sPlain = Message
+  FindScriptLine()
+
+End
+
+'' The place in the script: of a message of the compiler by the map of the generated file; the messages of
+'' gb.scripter itself (CompileError) have it in their text, "<program>: <file>.<line>: <message>"
+Private Sub FindScriptLine()
+
+  Dim aPart As String[]
+  Dim iDot, iLine As Integer
+  Dim sFile As String
+
+  If LineNumber > 0 Then
+    If SourceMap.Find(FileName, LineNumber, ByRef sFile, ByRef iLine) Then
+      ScriptFile = sFile
+      ScriptLine = iLine
+    Endif
+    Return
+  Endif
+
+  aPart = Split(text, ":")
+  If aPart.Count < 3 Then Return
+  iDot = RInStr(aPart[1], ".")
+  If iDot = 0 Then Return
+  Try iLine = CInt(Mid$(aPart[1], iDot + 1))
+  If Error Or If iLine < 1 Then Return
+  ScriptFile = Trim(Left$(aPart[1], iDot - 1))
+  ScriptLine = iLine
+  $sPlain = Trim(aPart.Extract(2, -1).Join(":"))
+
+End
+
+'' The message with the place in the script, "<file>:<line>: <message>", as gbs3 names it; the compiler's own text
+'' when the place is not known
+Public Function ScriptText() As String
+
+  If ScriptLine = 0 Or If Not $sPlain Then Return text
+  Return File.Name(ScriptFile) & ":" & CStr(ScriptLine) & ": " & $sPlain
 
 End

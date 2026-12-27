@@ -68,7 +68,7 @@ Public Sub _call(oContext As Context, Program As Reader) As String
 
   MainOutPut &= Program.ProgramLines.Join("\n") & "\nEND\n"
   Verbose(("Before Compile") & "--------------------------------------------------")
-  Verbose(MakeListing.GenListing(oContext, oContext.$sProgramHeader & oContext.$sStructures & oContext.$sExternals & DefOutput & MainOutPut))
+  Verbose(MakeListing.GenListing(oContext, SourceMap.Strip(oContext.$sProgramHeader & oContext.$sStructures & oContext.$sExternals & DefOutput & MainOutPut)))
   Verbose("_____________________________________________")
   Return DefOutput & MainOutPut
 
@@ -96,7 +96,7 @@ Private Sub ProcessBlock(Program As Reader, Index As Integer, EndWith As String[
   If i > Program.ProgramLines.max Then
     Dim sEndBlock As String = ""
     sEndBlock &= EndWith.Join(" ") & " "
-    CompileError(Program._sSourceFile, index, Subst(("Missing") & " &1 for :&2\n", sEndBlock, Program.ProgramLines[index]))
+    CompileError(Program._sSourceFile, index, Subst(("Missing") & " &1 for :&2\n", sEndBlock, SourceMap.Strip(Program.ProgramLines[index])))
   Endif
 
   Return AdjustProgram(Program, i, index)

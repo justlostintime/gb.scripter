@@ -24,7 +24,7 @@ Public Sub _Call($oContext As Context, Path As String, sPrjPath As String)
   If cReader.HasBlocks() Then
     For Each cDef In cReader.getBlocks()
       If cDef.sExtention == "module" And If cDef.sName == ScriptPreProcess.GetStartup() Then
-        $oContext.$sFinalProgram = cDef.aText.Join("\n") & "\n"
+        $oContext.$sFinalProgram = SourceMap.TagLines(cDef.aText, cDef.aOrigin).Join("\n") & "\n"
       Else
         If cDef.sExtention == "class" And If cDef.sName == ScriptPreProcess.GetStartup() Then
           $oContext.$bClassAsStartup = True
@@ -36,6 +36,8 @@ Public Sub _Call($oContext As Context, Path As String, sPrjPath As String)
       Endif
     Next
   Endif
+
+  cReader._TagLines()                 ' the lines carry where they come from until MakeVirtualProject writes them
 
   'If Not cReader.bModuleStartup Then
   If cReader.IsMainDefined() Then

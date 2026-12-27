@@ -1,17 +1,31 @@
 ' Gambas module file
 
+Public _Generated As Boolean                 '' the last listing shows the generated program, not only the script
 Private HighlightOn As Boolean = False
 Private HighlightOverride As Boolean = False '' set when the automatic highlight is overridden
 Property highlighting As Boolean  '' Turn on or off listing text highlighting
 
+'' Lists the script as the user wrote it, with its own line numbers, and the error under its line. Only for an error
+'' in a line that the compile step added itself the generated file is listed
 Public Sub _call(oContext As Context, sPrjPath As String, CompileErrors As String) As String
 
   Dim aErrors As String[] = Split(CompileErrors, "\n", "", True, True)
   Dim sOutput As String = ""
+  Dim sScript, sText As String
+  Dim iLine As Integer
 
+  _Generated = False
   For Each CompileError As String In aErrors
     Dim aErrorParts As String[] = Split(CompileError, ":")
     Dim sSource As String
+    If aErrorParts.Count >= 4 And If SourceMap.Find(aErrorParts[0], Val(aErrorParts[1]), ByRef sScript, ByRef iLine) Then
+      If Trim(aErrorParts[2]) == "error" Or If Trim(aErrorParts[2]) == "warning" Then aErrorParts.Add("0", 2)
+      sText = Trim(aErrorParts.Extract(4, -1).Join(":"))
+      sOutput &= Subst("# Script &1 : &2:&3: &4\n", File.Name(sScript), iLine, aErrorParts[2], sText) &
+        GenListing(oContext, SourceMap.Source(sScript), iLine, Val(aErrorParts[2]), " " & sText)
+      Continue
+    Endif
+    _Generated = True
     Try sSource = File.Load(sPrjPath &/ ".src" &/ aErrorParts[0])
     If Error Then
       Return ("Error : UnKnown Module/Class Dumping everything!") & ":\n" & DumpAll(oContext, sPrjPath)
@@ -27,7 +41,7 @@ End
 
 Public Sub GenListing(oContext As Context, sSource As String, Optional iLine As Integer = 0, iPosition As Integer = 0, sError As String = "") As String
 
-  Dim aLines As String[] = Split(sSource, "\n", "\"\"", False, True)
+  Dim aLines As String[] = Split(sSource, "\n")          ' no quotes: a single one in a comment would join lines
   Dim sOutput As String = "\n"
   Dim cTextHighlight As TextHighlighter = TextHighlighter["gambas"]
   Dim Pattern As String = "&1&2:&3\n"

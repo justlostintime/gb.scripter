@@ -5,6 +5,7 @@ Public aText As String[]
 Public aTokens As Variant[]
 Public aTypes As Variant[]
 Public aPositions As Variant[]
+Public aOrigin As Integer[]                              ' where each line comes from (SourceMap)
 Public iLineNumber As Integer
 Public sDefinedIn As String
 Public sExtention As String
@@ -35,7 +36,7 @@ Public Sub Save(sPrjPath As String, bFast As Boolean, bUnsafe As Boolean) As Boo
   Endif
 
   Verbose("Writing " & sExtention & " " & sName & " to : " & ClassFile & " From Script : " & sDefinedIn & "." & iLineNumber)
-  Try File.Save(ClassFile, DirectiveFast & aText.Join("\n"))
+  Try File.Save(ClassFile, SourceMap.Strip(DirectiveFast & SourceMap.TagLines(aText, aOrigin).Join("\n"), File.Name(ClassFile)))
   If Error Then
     CompileError(sDefinedIn, iLineNumber, "Unable to Write" & sExtention & sName & " to " & Quote(ClassFile) & " Reason : " & Error.text)
   Endif

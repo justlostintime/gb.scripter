@@ -1,0 +1,107 @@
+' Gambas module file
+
+'' Where each line of the generated project comes from: the script file and its line, so that a message of the
+'' compiler can be led back to the line the user wrote (CompileErrorMsg.ScriptFile and ScriptLine).
+''
+'' Reader gives each script line an origin (Origin). When the lines are joined into the generated text, each one
+'' carries its origin as a tag at its end (Tag): Chr$(31) and the origin's number. The tags follow the lines wherever
+'' they are moved. When a file of the project is written, Strip removes the tags and keeps the map of that file: its
+'' line -> the origin. The lines added by gb.scripter itself have no origin. The same way as in gbs3.
+
+Private Const TAG_MARK As String = "\x1F"
+
+Private $aFile As New String[]           ' the file of each origin
+Private $aLine As New Integer[]          ' its line
+Private $cMaps As New Collection         ' project file, as the compiler names it -> origin of each of its lines, -1 none
+Private $cSource As New Collection       ' script file -> its text as it was read, for the listing of an error
+
+'' Forget the origins and maps of the last script
+Public Sub Clear()
+
+  $aFile.Clear()
+  $aLine.Clear()
+  $cMaps.Clear()
+  $cSource.Clear()
+
+End
+
+'' Keeps the text of the script file sFile
+Public Sub KeepSource(sFile As String, sText As String)
+
+  $cSource[sFile] = sText
+
+End
+
+'' The text of the script file sFile, as the user wrote it
+Public Sub Source(sFile As String) As String
+
+  Return $cSource[sFile]
+
+End
+
+'' A new origin: line iLine of the file sFile
+Public Sub Origin(sFile As String, iLine As Integer) As Integer
+
+  $aFile.Add(sFile)
+  $aLine.Add(iLine)
+  Return $aFile.Max
+
+End
+
+'' The line sLine with the tag of its origin iOrigin
+Public Sub Tag(sLine As String, iOrigin As Integer) As String
+
+  Return sLine & TAG_MARK & CStr(iOrigin)
+
+End
+
+'' The lines aLines, each with the tag of its origin in aOrigin; when the two do not match (a post process plugin
+'' added or removed lines), the lines unchanged
+Public Sub TagLines(aLines As String[], aOrigin As Integer[]) As String[]
+
+  Dim aTagged As New String[]
+  Dim i As Integer
+
+  If aOrigin.Count <> aLines.Count Then Return aLines
+  For i = 0 To aLines.Max
+    aTagged.Add(Tag(aLines[i], aOrigin[i]))
+  Next
+  Return aTagged
+
+End
+
+'' The text sText without its tags. With sFile, keeps the map of the project file sFile
+Public Sub Strip(sText As String, Optional sFile As String) As String
+
+  Dim aLines As String[]
+  Dim aMap As New Integer[]
+  Dim i, iPos As Integer
+
+  If Not sFile And If InStr(sText, TAG_MARK) = 0 Then Return sText
+  aLines = Split(sText, "\n")
+  For i = 0 To aLines.Max
+    iPos = RInStr(aLines[i], TAG_MARK)
+    If iPos Then
+      aMap.Add(CInt(Mid$(aLines[i], iPos + 1)))
+      aLines[i] = Left$(aLines[i], iPos - 1)
+    Else
+      aMap.Add(-1)
+    Endif
+  Next
+  If sFile Then $cMaps[sFile] = aMap
+  Return aLines.Join("\n")
+
+End
+
+'' Where line iLine of the project file sFile comes from. False for a line made by gb.scripter, or an unknown file
+Public Sub Find(sFile As String, iLine As Integer, ByRef sScript As String, ByRef iScriptLine As Integer) As Boolean
+
+  Dim aMap As Integer[] = $cMaps[sFile]
+
+  If Not aMap Or If iLine < 1 Or If iLine > aMap.Count Then Return False
+  If aMap[iLine - 1] < 0 Then Return False
+  sScript = $aFile[aMap[iLine - 1]]
+  iScriptLine = $aLine[aMap[iLine - 1]]
+  Return True
+
+End

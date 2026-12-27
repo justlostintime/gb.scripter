@@ -263,10 +263,11 @@ lExecuteProject:
         If ScriptMain.$bRunAsPlugin And If Not ScriptCompileErrors._PrintListing Then
           Return 1
         Else If Not ScriptMain.$bRunAsPlugin Or If ScriptMain.$bRunAsPlugin And ScriptCompileErrors._PrintListing Then
-          If Not $oContext.$bTerseListing Then
+          sRes = MakeListing($oContext, $sPrjPath, sRes)
+          If Not $oContext.$bTerseListing And If MakeListing._Generated Then
             Print File.Load($sPrjPath &/ ".project")
           Endif
-          Print MakeListing($oContext, $sPrjPath, sRes)
+          Print sRes
           Return 1
         Endif
       Endif
