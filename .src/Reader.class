@@ -327,6 +327,8 @@ Private Sub TokenizeFile(SourceBuffer As String)
     If symbols.count > 0 And If aTypes[0] = Highlight.keyword Or $cBlockTypes.Exist(Upper(symbols[0])) Then
 
       If symbols[0] = "EXPORT" Then
+        ' Inside a block it exports that block, so it stays there; the startup module is the main program itself
+        If $bInClass And If Not ($sCurrentBlock == "module" And BlockNames.Last == ScriptPreProcess.GetStartup()) Then Goto ContinueRecord
         $oContext.$bExport = True
         sLine = "' " & sLine
         Goto ContinueRecord
