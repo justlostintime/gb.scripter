@@ -1,3 +1,6 @@
+* Tue Dec 29 2026 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.8
+- update to fix issue with export of classes being lost
+
 * Sun Dec 27 2026 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.7
 - Compile errors name the line of the script: CompileErrorMsg has ScriptFile, ScriptLine and ScriptText()
 - The listing of an error shows the script as written, with its empty lines, instead of the generated program
