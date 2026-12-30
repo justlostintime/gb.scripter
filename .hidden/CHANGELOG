@@ -1,3 +1,9 @@
+* Wed Dec 30 2026 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.9
+- Main in a module with the startup name works again (it stopped with "No startup method")
+- #Script Property=Name:"value" is accepted again after a change in Gambas's highlighter
+- with -g, errors of a running script name the script and its line
+- new class LineXref: maps generated lines back to the lines they came from
+
 * Tue Dec 29 2026 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.8
 - update to fix issue with export of classes being lost
 
