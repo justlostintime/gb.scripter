@@ -24,6 +24,7 @@ Public Const WaitNonBlocking As Boolean = True
 '' The actual process being executed
 Private $pScriptProcess As Process = Null              '' The actual process created from a run
 Private $aCompiledScriptArgs As String[]               '' Used to hold the compiled script
+Private $sResponse As String                            '' The output of the script run by RunGetResponse
 Private $sScriptName As String = ""                           '' holds the name of the script file
 Private $sScriptSource As String = ""                         '' Holds any source provided
 Private $sScriptFullPath As String = ""                       '' full path name of a loaded or saved script
@@ -525,6 +526,7 @@ Public Sub RunGetResponse(...) As Variant
   Dim ExecArgs As String[] = $aCompiledScriptArgs.Copy()
   Dim Response As Variant = Null
   Dim RunTimeArgs As String[]
+  Dim hProcess As Process
 
   If $aCompiledScriptArgs Then
     ExecArgs = $aCompiledScriptArgs
@@ -533,12 +535,30 @@ Public Sub RunGetResponse(...) As Variant
       ExecArgs.Insert(RunTimeArgs)
     Endif
     Verbose("Exec [" & ExecArgs.Join() & "] to Response")
-    Exec ExecArgs To Response
+    ' not Exec .. To: there Gambas closes the script's error output after its first text, the second one would
+    ' end the script (signal 13)
+    $sResponse = ""
+    hProcess = Exec ExecArgs For Read As "_Response"
+    hProcess.Wait()
+    Response = $sResponse
     returncode = Process.LastValue
   Else
     Error.Raise(("Script : No compiled script to execute"))
   Endif
   Return response
+
+End
+
+Public Sub _Response_Read()
+
+  $sResponse &= Read #Last, -4096
+
+End
+
+' the script's errors go to the error output of this program
+Public Sub _Response_Error(sText As String)
+
+  Error sText;
 
 End
 
