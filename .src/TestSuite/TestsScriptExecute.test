@@ -10,5 +10,6 @@ Public Sub TestExecution()
       Print err.text
     Next
   Endif
+  Assert.Equals(result, 0, "The script is compiled and runs to its end")
 
 End

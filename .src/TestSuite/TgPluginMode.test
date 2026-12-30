@@ -1,6 +1,6 @@
 ' Gambas test file
 
-Public Filter As Collection = ["Print statement is not allowed in script": ".*Print.*",
+Private Filter As Collection = ["Print statement is not allowed in script": ".*Print.*",
   "Comments not allowed in scripts": ".*'.*$"]
 
 Public Sub _setup()

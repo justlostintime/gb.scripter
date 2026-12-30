@@ -1,7 +1,7 @@
 ' Gambas test file
 
-Public GlobalScript As Script
-Public GlobalBuffer As String
+Private GlobalScript As Script
+Private GlobalBuffer As String
 
 Public Sub aCreateScriptObjects()
 

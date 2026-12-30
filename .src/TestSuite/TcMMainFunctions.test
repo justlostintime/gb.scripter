@@ -32,7 +32,10 @@ End
 Public Sub ValidFileRebuildCheck()
 
   ' Test.note("Testing If rebuild Of script required check")
-  Assert.Equals(ScriptMain.IsValid("UnitTest/TestFile.info"), True, "Check if rebuild required - not needed")
+  ' the date is taken from the file itself: git does not keep the dates of files
+  Dim sInfo As String = Temp() & ".info"
+  File.Save(sInfo, "UnitTest/TestFile.info\n" & CStr(Stat("UnitTest/TestFile.info").LastModified))
+  Assert.Equals(ScriptMain.IsValid(sInfo), True, "Check if rebuild required - not needed")
   Assert.Equals(ScriptMain.IsValid("UnitTest/TestFileFail.info"), False, "Check if rebuild required - Needed")
 
 End

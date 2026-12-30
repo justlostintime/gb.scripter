@@ -7,12 +7,12 @@
 ''' Key = message to display if matched
 ''' value = the regexp expression to match
 
-Public Program As String[] = ["Print a, b ,c",
+Private Program As String[] = ["Print a, b ,c",
   "Print #file.out, \"this\"",
   "Write #file.out,\"This\"",
   "Read  #file.in, buffer"]
 
-Public Filters As Collection = ["Unable to process read , permission denied": "^Read.*",
+Private Filters As Collection = ["Unable to process read , permission denied": "^Read.*",
   "No more writing!": "^Write.*",
   "You can not print to that output sink": "^Print #file.*"]
 
