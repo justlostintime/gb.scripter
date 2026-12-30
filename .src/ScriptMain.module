@@ -209,6 +209,10 @@ Public Sub ScripterMain(aArgs As String[], Optional NoWaitComplete As Boolean = 
           bCompile = True
         Else
           bCompile = Not IsValid(sCheckCachePath & ".info")
+          ' there is one copy, with the lines (-g) or without; -g makes it again when it has none
+          If Not bCompile And If $oContext.$bDebug Then
+            bCompile = InStr(File.Load(sCheckCachePath &/ sCheckFileName), MakeVirtualProject.XREF_FILE) = 0
+          Endif
         Endif
         If Not bCompile Then
           verbose(("Script is in Cache and will not be compiled") & ": " & $sPath)

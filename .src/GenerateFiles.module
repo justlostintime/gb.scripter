@@ -29,7 +29,7 @@ Public Sub _Call($oContext As Context, Path As String, sPrjPath As String)
         If cDef.sExtention == "class" And If cDef.sName == ScriptPreProcess.GetStartup() Then
           $oContext.$bClassAsStartup = True
         Endif
-        cDef.Save(sPrjPath, $oContext.$bFast, $oContext.$bUnsafe)
+        cDef.Save(sPrjPath, $oContext.$bFast And Not $oContext.HasLines(), $oContext.$bUnsafe)
         If $oContext.$bBuildOnly And $oContext.$bTestMode Then
           Error cDef.sExtention & " "; cDef.sName; "\n"; cDef.aText.Join("\n"); "\nEnd " & cDef.sExtention & "\n"
         Endif

@@ -10,7 +10,7 @@ Options:
   -b --buildonly           process and compile the script without executing it
   -c --nocache             force the script compilation (do not check cache)
   -e                       execute the source code provided by the command line ( ':' separator )
-  -g --debug               add debugging information to application
+  -g --debug               add debugging information: run time errors name the line of the script (Fast is left out)
   -f --fast                use just-in-time compiler
   -h --help                display this help
   -L --license             display license

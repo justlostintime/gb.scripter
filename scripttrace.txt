@@ -1,0 +1,43 @@
+' Gambas module file
+
+'' Added by gb.scripter to a script built with -g: names the lines of the script in the errors of the running program
+
+Private Const XREF As String = "script.linexref"
+
+'' A place as Error.Where gives it, "MMain.Sub.35", as "<script>:<line>"; unchanged when it is not known
+Public Sub Where(sWhere As String) As String
+
+  Dim aPlace As String[] = Split(sWhere, ".")
+  Dim aRun As String[]
+  Dim sLine As String
+  Dim iLine, iOffset As Integer
+
+  If aPlace.Count <> 3 Or If Not IsInteger(aPlace[2]) Then Return sWhere
+  iLine = CInt(aPlace[2])
+  For Each sLine In Split(File.Load(XREF), "\n")
+    aRun = Split(sLine, "\t")
+    If aRun.Count < 5 Or If aRun[0] <> aPlace[0] Then Continue
+    iOffset = iLine - CInt(aRun[1])
+    If iOffset >= 0 And If iOffset < CInt(aRun[2]) Then Return File.Name(aRun[4]) & ":" & CStr(CInt(aRun[3]) + iOffset)
+  Next
+  Return sWhere
+
+End
+
+'' An error nobody caught: called before Gambas writes its own message and ends the program
+Public Sub Report()
+
+  Dim sText As String = Error.Text
+  Dim sPlace As String = Error.Where
+  Dim aBack As String[] = Error.Backtrace
+  Dim i As Integer
+  Dim aPart As String[]
+
+  Error Where(sPlace); ": "; sText
+  If Not aBack Then Return
+  For i = 1 To aBack.Max
+    aPart = Split(aBack[i], ".")
+    If aPart.Count = 3 Then Error "  called from "; Where(aBack[i]); " in "; aPart[1]
+  Next
+
+End

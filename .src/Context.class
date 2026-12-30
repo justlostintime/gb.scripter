@@ -43,6 +43,14 @@ Public $bCreateProject As Boolean                              ' Create a projec
 Public $bPlugin As Boolean                                     ' if true then generate a plugin, class with script name and _Call() as the entry point
 ' can be loaded with component.load followed by class.load both with the basename of the script
 
+'' True for a script built with -g: its errors while it runs name its own lines. A project made from a script (to work on
+'' in the IDE) gets nothing added
+Public Sub HasLines() As Boolean
+
+  Return $bDebug And Not $bCreateProject
+
+End
+
 '' Reset all internal tables and conditions
 '' Used for Test harness
 Public Sub _ResetAll()

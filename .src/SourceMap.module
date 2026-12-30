@@ -5,14 +5,14 @@
 ''
 '' Reader gives each script line an origin (Origin). When the lines are joined into the generated text, each one
 '' carries its origin as a tag at its end (Tag): Chr$(31) and the origin's number. The tags follow the lines wherever
-'' they are moved. When a file of the project is written, Strip removes the tags and keeps the map of that file: its
-'' line -> the origin. The lines added by gb.scripter itself have no origin. The same way as in gbs3.
+'' they are moved. When a file of the project is written, Strip removes the tags and notes in Xref where each
+'' line of that file comes from. The lines added by gb.scripter itself have no origin. The same way as in gbs3.
 
 Private Const TAG_MARK As String = "\x1F"
 
 Private $aFile As New String[]           ' the file of each origin
 Private $aLine As New Integer[]          ' its line
-Private $cMaps As New Collection         ' project file, as the compiler names it -> origin of each of its lines, -1 none
+Public Xref As New LineXref              ' where each line of the files of the project comes from
 Private $cSource As New Collection       ' script file -> its text as it was read, for the listing of an error
 
 '' Forget the origins and maps of the last script
@@ -20,7 +20,7 @@ Public Sub Clear()
 
   $aFile.Clear()
   $aLine.Clear()
-  $cMaps.Clear()
+  Xref.Clear()
   $cSource.Clear()
 
 End
@@ -74,21 +74,21 @@ End
 Public Sub Strip(sText As String, Optional sFile As String) As String
 
   Dim aLines As String[]
-  Dim aMap As New Integer[]
-  Dim i, iPos As Integer
+  Dim i, iPos, iOrigin As Integer
 
   If Not sFile And If InStr(sText, TAG_MARK) = 0 Then Return sText
+  If sFile Then Xref.Clear(sFile)
   aLines = Split(sText, "\n")
   For i = 0 To aLines.Max
     iPos = RInStr(aLines[i], TAG_MARK)
     If iPos Then
-      aMap.Add(CInt(Mid$(aLines[i], iPos + 1)))
+      iOrigin = CInt(Mid$(aLines[i], iPos + 1))
       aLines[i] = Left$(aLines[i], iPos - 1)
-    Else
-      aMap.Add(-1)
+      If sFile Then Xref.Add(sFile, $aFile[iOrigin], $aLine[iOrigin])
+    Else If sFile Then
+      Xref.Add(sFile)
     Endif
   Next
-  If sFile Then $cMaps[sFile] = aMap
   Return aLines.Join("\n")
 
 End
@@ -96,12 +96,6 @@ End
 '' Where line iLine of the project file sFile comes from. False for a line made by gb.scripter, or an unknown file
 Public Sub Find(sFile As String, iLine As Integer, ByRef sScript As String, ByRef iScriptLine As Integer) As Boolean
 
-  Dim aMap As Integer[] = $cMaps[sFile]
-
-  If Not aMap Or If iLine < 1 Or If iLine > aMap.Count Then Return False
-  If aMap[iLine - 1] < 0 Then Return False
-  sScript = $aFile[aMap[iLine - 1]]
-  iScriptLine = $aLine[aMap[iLine - 1]]
-  Return True
+  Return Xref.Find(sFile, iLine, ByRef sScript, ByRef iScriptLine)
 
 End

@@ -1,0 +1,146 @@
+' Gambas class file
+
+''' A cross reference from the lines of generated source files to the lines they were made from.\
+''' Any program that generates source can use it: add the lines as they are written, then ask where one came from.
+''' It can be saved to a file, and two of them can be joined when the source went through two generators.\
+''' Example:\
+'''      Dim hXref as New LineXref
+'''      hXref.Add("MMain", "/home/me/myscript", 7)       ' line 1 of MMain comes from line 7 of myscript
+'''      hXref.Add("MMain")                               ' line 2 was made by the generator itself
+'''      Print hXref.Where("MMain", 1)                    ' myscript:7
+
+Export
+
+Private Const HEADER As String = "linexref 1"
+
+Private $cSource As New Collection(gb.IgnoreCase)       ' generated file -> the source file of each of its lines
+Private $cLine As New Collection(gb.IgnoreCase)         ' generated file -> the source line of each of its lines, 0 none
+
+'' Forget everything, or only the generated file Generated
+Public Sub Clear(Optional Generated As String)
+
+  If Generated Then
+    $cSource.Remove(File.BaseName(Generated))
+    $cLine.Remove(File.BaseName(Generated))
+  Else
+    $cSource.Clear()
+    $cLine.Clear()
+  Endif
+
+End
+
+'' The next line of the generated file Generated comes from line SourceLine of the file Source, or from nowhere without them.\
+'' The extension of Generated does not matter: the compiler says MMain.module, a running program MMain
+Public Sub Add(Generated As String, Optional Source As String, SourceLine As Integer = 0)
+
+  Dim sName As String = File.BaseName(Generated)
+
+  If Not $cLine.Exist(sName) Then
+    $cSource[sName] = New String[]
+    $cLine[sName] = New Integer[]
+  Endif
+  $cSource[sName].Add(Source)
+  $cLine[sName].Add(SourceLine)
+
+End
+
+'' Where line GeneratedLine of the generated file Generated comes from. Returns False when it is not known
+Public Sub Find(Generated As String, GeneratedLine As Integer, ByRef Source As String, ByRef SourceLine As Integer) As Boolean
+
+  Dim aLine As Integer[] = $cLine[File.BaseName(Generated)]
+  Dim aSource As String[]
+
+  If Not aLine Or If GeneratedLine < 1 Or If GeneratedLine > aLine.Count Then Return False
+  If aLine[GeneratedLine - 1] = 0 Then Return False
+  aSource = $cSource[File.BaseName(Generated)]
+  Source = aSource[GeneratedLine - 1]
+  SourceLine = aLine[GeneratedLine - 1]
+  Return True
+
+End
+
+'' The same as a text, "<file>:<line>" with the name of the source file only, or "" when it is not known
+Public Sub Where(Generated As String, GeneratedLine As Integer) As String
+
+  Dim sSource As String
+  Dim iLine As Integer
+
+  If Not Find(Generated, GeneratedLine, ByRef sSource, ByRef iLine) Then Return ""
+  Return File.Name(sSource) & ":" & CStr(iLine)
+
+End
+
+'' The source files were generated themselves, and First says from what: from now on this one leads to the first source
+Public Sub Chain(First As LineXref)
+
+  Dim aLine As Integer[]
+  Dim aSource As String[]
+  Dim sSource As String
+  Dim i, iLine As Integer
+
+  For Each aLine In $cLine
+    aSource = $cSource[$cLine.Key]
+    For i = 0 To aLine.Max
+      If aLine[i] = 0 Then Continue
+      If First.Find(aSource[i], aLine[i], ByRef sSource, ByRef iLine) Then
+        aSource[i] = sSource
+        aLine[i] = iLine
+      Else
+        aLine[i] = 0
+      Endif
+    Next
+  Next
+
+End
+
+'' Writes it to the file Path. A line of the file stands for a run of lines: the generated file, its first line, how
+'' many, the first source line and the source file, with tabs between them
+Public Sub Save(Path As String)
+
+  Dim aOut As String[] = [HEADER]
+  Dim aLine As Integer[]
+  Dim aSource As String[]
+  Dim i, iFirst As Integer
+
+  For Each aLine In $cLine
+    aSource = $cSource[$cLine.Key]
+    i = 0
+    While i < aLine.Count
+      iFirst = i
+      Inc i
+      If aLine[iFirst] = 0 Then Continue
+      While i < aLine.Count
+        If aLine[i] <> aLine[iFirst] + i - iFirst Or If aSource[i] <> aSource[iFirst] Then Break
+        Inc i
+      Wend
+      aOut.Add([$cLine.Key, CStr(iFirst + 1), CStr(i - iFirst), CStr(aLine[iFirst]), aSource[iFirst]].Join("\t"))
+    Wend
+  Next
+  File.Save(Path, aOut.Join("\n") & "\n")
+
+End
+
+'' Reads it from the file Path, written by Save
+Public Sub Load(Path As String)
+
+  Dim aText As String[] = Split(File.Load(Path), "\n")
+  Dim aPart As String[]
+  Dim i, iRun As Integer
+
+  If aText[0] <> HEADER Then Error.Raise(("Not a line cross reference") & ": " & Path)
+  Clear()
+  For i = 1 To aText.Max
+    aPart = Split(aText[i], "\t")
+    If aPart.Count < 5 Then Continue
+    iRun = 0
+    If $cLine.Exist(aPart[0]) Then iRun = $cLine[aPart[0]].Count
+    While iRun < CInt(aPart[1]) - 1                        ' lines without a source before this run
+      Add(aPart[0])
+      Inc iRun
+    Wend
+    For iRun = 0 To CInt(aPart[2]) - 1
+      Add(aPart[0], aPart[4], CInt(aPart[3]) + iRun)
+    Next
+  Next
+
+End

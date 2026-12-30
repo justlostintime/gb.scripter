@@ -1,5 +1,7 @@
 ' Gambas module file
 
+Public Const XREF_FILE As String = "script.linexref"                   ' the lines of the script, in the archive of one built with -g
+
 Public $sPrjPath As String
 Public $hOutFile As File                                              ' Main Module Output file
 
@@ -56,7 +58,8 @@ Public Sub _Call($oContext As Context, sPath As String, Optional sProjectLocatio
   Endif
 
   If $oContext.$bExport Then $oContext.$sCompilerOptions &= "Export\n"
-  If $oContext.$bFast Then
+  ' Fast code has no line numbers in Gambas: with -g the script runs without Fast
+  If $oContext.$bFast And If Not $oContext.HasLines() Then
     $oContext.$sCompilerOptions &= "Fast"
     If $oContext.$bUnsafe Then $oContext.$sCompilerOptions &= " Unsafe"
     $oContext.$sCompilerOptions &= "\n"
@@ -122,6 +125,7 @@ Public Sub _Call($oContext As Context, sPath As String, Optional sProjectLocatio
   If $oContext.$sProgramHeader <> "" Then ProgramBegins &= $oContext.$sProgramHeader
   If $oContext.$bPlugin Then ProgramBegins &= PluginInfo()
   If $oContext.$sFinalProgram <> "" Then ProgramBegins &= $oContext.$sFinalProgram
+  If $oContext.HasLines() Then ProgramBegins &= AddTrace($oContext)
   ProgramBegins = SourceMap.Strip(ProgramBegins, File.Name(RootModule))
   Print #$hOutFile, ProgramBegins
   If Verbose.$bVerboseOn Then
@@ -133,9 +137,21 @@ Public Sub _Call($oContext As Context, sPath As String, Optional sProjectLocatio
     Verbose("__________________________________________________")
   Endif
   Close $hOutFile
+  If $oContext.HasLines() Then SourceMap.Xref.Save($sPrjPath &/ XREF_FILE)
 
   Return $sPrjPath
 
   ' Catch
   '   Print "MVP";; Error.text;; Error.where
+End
+
+'' Built with -g: the module that names the lines of the script in the errors of the running program, and the sub that
+'' calls it, unless the script has an Application_Error of its own. A plugin runs in another program: only the module
+Private Sub AddTrace($oContext As Context) As String
+
+  File.Save($sPrjPath &/ ".src/ScriptTrace.module", File.Load("scripttrace.txt"))
+  If $oContext.$bPlugin Or If $oContext.$bClassAsStartup Then Return ""
+  If InStr($oContext.$sFinalProgram, "Application_Error", 0, gb.IgnoreCase) Then Return ""
+  Return "\nPublic Sub Application_Error()\n\n  ScriptTrace.Report()\n\nEnd\n"
+
 End
