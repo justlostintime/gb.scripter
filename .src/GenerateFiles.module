@@ -9,6 +9,7 @@ Public Sub _Call($oContext As Context, Path As String, sPrjPath As String)
 
   Dim cReader As Reader
   Dim cDef As ClassDef
+  Dim bModuleStartup As Boolean          ' the startup is a Module block of the script
 
   If $oContext.$bExecuteFromArgs Then
     Verbose(("Begin Script Process") & " : " & ("from args or") & " -e < ")
@@ -25,6 +26,7 @@ Public Sub _Call($oContext As Context, Path As String, sPrjPath As String)
     For Each cDef In cReader.getBlocks()
       If cDef.sExtention == "module" And If cDef.sName == ScriptPreProcess.GetStartup() Then
         $oContext.$sFinalProgram = SourceMap.TagLines(cDef.aText, cDef.aOrigin).Join("\n") & "\n"
+        bModuleStartup = True
       Else
         If cDef.sExtention == "class" And If cDef.sName == ScriptPreProcess.GetStartup() Then
           $oContext.$bClassAsStartup = True
@@ -39,8 +41,10 @@ Public Sub _Call($oContext As Context, Path As String, sPrjPath As String)
 
   cReader._TagLines()                 ' the lines carry where they come from until MakeVirtualProject writes them
 
-  'If Not cReader.bModuleStartup Then
-  If cReader.IsMainDefined() Then
+  If bModuleStartup Then
+    ' the module is the program; the lines of the script outside the blocks follow it
+    $oContext.$sFinalProgram &= cReader.GetProgram() & "\n"
+  Else If cReader.IsMainDefined() Then
     $oContext.$sFinalProgram = cReader.GetProgram()
   Else If cReader.HasPublicOrSub() Then
     cReader.DisplayWarnings()
@@ -57,7 +61,6 @@ Public Sub _Call($oContext As Context, Path As String, sPrjPath As String)
       $oContext.$sFinalProgram = "Public Sub main()\n" & cReader.GetProgram() & "\nEnd\n"
     Endif
   Endif
-  'Endif
 
   verbose(("Completed Generation of files "))
   'Stop

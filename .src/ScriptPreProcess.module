@@ -133,7 +133,7 @@ Public Sub _call(aSymbols As String[], aTypes As Integer[], LineNumber As Intege
     KeyIndex = KeyWords[Upper(aSymbols[i])]
     Inc i
 
-    If aSymbols[i] <> "=" Or If i + 1 > aTypes.max Or If aTypes[i + 1] <> Highlight.string And aTypes[i + 1] <> Highlight.symbol Then
+    If aSymbols[i] <> "=" Or If i + 1 > aTypes.max Or If aTypes[i + 1] <> Highlight.string And aTypes[i + 1] <> Highlight.symbol And Not (KeyIndex = eProperty And aTypes[i + 1] = Highlight.Label) Then
       CompileError(sPath, LineNumber, ("Invalid #Script PreProcess Command Format") & " :" & aSymbols.Join(" "))
       Return
     Endif
@@ -227,12 +227,18 @@ SYMPUBLIC:
     Continue
 
 SYMPROPERTY: ' Define a Plugin property and value Format #Script Property=Propertyname:value
-    If aSymbols[i + 1] <> ":" Or If aTypes[i + 2] <> Highlight.String Then
-      CompileError(sPath, LineNumber, ("Invalid Plugin Property Declaration"))
+    ' Highlight reads "Propertyname:" as one label; "Propertyname : value" gives the name and the ':' apart
+    If aTypes[i] = Highlight.Label Then
+      If i + 1 > aSymbols.Max Or If aTypes[i + 1] <> Highlight.String Then CompileError(sPath, LineNumber, ("Invalid Plugin Property Declaration"))
+      PropertyRW.Add(Left$(aSymbols[i], -1))
+      ProjectInfo[Left$(aSymbols[i], -1)] = UnQuote(aSymbols[i + 1])
+      i += 1
+    Else
+      If i + 2 > aSymbols.Max Or If aSymbols[i + 1] <> ":" Or If aTypes[i + 2] <> Highlight.String Then CompileError(sPath, LineNumber, ("Invalid Plugin Property Declaration"))
+      PropertyRW.Add(aSymbols[i])
+      ProjectInfo[aSymbols[i]] = UnQuote(aSymbols[i + 2])
+      i += 2
     Endif
-    PropertyRW.Add(aSymbols[i])
-    ProjectInfo[aSymbols[i]] = UnQuote(aSymbols[i + 2])
-    i += 2
     Continue
 
 SYMIGNORED:
