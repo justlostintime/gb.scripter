@@ -14,6 +14,7 @@ Private $aFile As New String[]           ' the file of each origin
 Private $aLine As New Integer[]          ' its line
 Public Xref As New LineXref              ' where each line of the files of the project comes from
 Private $cSource As New Collection       ' script file -> its text as it was read, for the listing of an error
+Private $cTagged As New Collection       ' name of a part of the generated code -> its text with the tags (Keep)
 
 '' Forget the origins and maps of the last script
 Public Sub Clear()
@@ -22,6 +23,7 @@ Public Sub Clear()
   $aLine.Clear()
   Xref.Clear()
   $cSource.Clear()
+  $cTagged.Clear()
 
 End
 
@@ -90,6 +92,26 @@ Public Sub Strip(sText As String, Optional sFile As String) As String
     Endif
   Next
   Return aLines.Join("\n")
+
+End
+
+'' Keeps the tagged text sText of the part sName of the generated code, returns it without the tags
+Public Sub Keep(sName As String, sText As String) As String
+
+  Dim sClean As String = Strip(sText)
+
+  If sClean <> sText Then $cTagged[sName] = sText
+  Return sClean
+
+End
+
+'' The tagged text of the part sName, if sText is still that text; otherwise sText (it was changed since)
+Public Sub Tagged(sName As String, sText As String) As String
+
+  Dim sTagged As String = $cTagged[sName]
+
+  If sTagged And If Strip(sTagged) = sText Then Return sTagged
+  Return sText
 
 End
 

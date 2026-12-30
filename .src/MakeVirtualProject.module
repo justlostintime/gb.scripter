@@ -120,11 +120,11 @@ Public Sub _Call($oContext As Context, sPath As String, Optional sProjectLocatio
   File.Save($sPrjPath &/ ".project", sPrjFileContent)
   If $oContext.$sPreambleHeader <> "" Then ProgramBegins &= $oContext.$sPreambleHeader
   If $oContext.$sCompilerOptions <> "" Then ProgramBegins &= $oContext.$sCompilerOptions
-  If $oContext.$sStructures <> "" Then ProgramBegins &= $oContext.$sStructures
-  If $oContext.$sExternals <> "" Then ProgramBegins &= $oContext.$sExternals
-  If $oContext.$sProgramHeader <> "" Then ProgramBegins &= $oContext.$sProgramHeader
+  If $oContext.$sStructures <> "" Then ProgramBegins &= SourceMap.Tagged("structures", $oContext.$sStructures)
+  If $oContext.$sExternals <> "" Then ProgramBegins &= SourceMap.Tagged("externals", $oContext.$sExternals)
+  If $oContext.$sProgramHeader <> "" Then ProgramBegins &= SourceMap.Tagged("header", $oContext.$sProgramHeader)
   If $oContext.$bPlugin Then ProgramBegins &= PluginInfo()
-  If $oContext.$sFinalProgram <> "" Then ProgramBegins &= $oContext.$sFinalProgram
+  If $oContext.$sFinalProgram <> "" Then ProgramBegins &= SourceMap.Tagged("program", $oContext.$sFinalProgram)
   If $oContext.HasLines() Then ProgramBegins &= AddTrace($oContext)
   ProgramBegins = SourceMap.Strip(ProgramBegins, File.Name(RootModule))
   Print #$hOutFile, ProgramBegins

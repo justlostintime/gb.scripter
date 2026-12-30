@@ -62,6 +62,12 @@ Public Sub _Call($oContext As Context, Path As String, sPrjPath As String)
     Endif
   Endif
 
+  ' the generated text stays without tags; the tagged text is kept until MakeVirtualProject writes the file
+  $oContext.$sFinalProgram = SourceMap.Keep("program", $oContext.$sFinalProgram)
+  $oContext.$sProgramHeader = SourceMap.Keep("header", $oContext.$sProgramHeader)
+  $oContext.$sStructures = SourceMap.Keep("structures", $oContext.$sStructures)
+  $oContext.$sExternals = SourceMap.Keep("externals", $oContext.$sExternals)
+
   verbose(("Completed Generation of files "))
   'Stop
 
