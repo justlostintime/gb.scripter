@@ -54,6 +54,28 @@ Public Sub aCreateScriptObjects()
 
 End
 
+' The script ends with the number of its parameters: each run has only its own
+Public Sub VerifyParametersDoNotAddUp()
+
+  Dim MyScript As Script
+  Dim hProcess As Process
+
+  GlobalBuffer = ""
+  MyScript = New Script("CountTheArgs", "Print Args.Max\nQuit Args.Max") As "MyTest"
+  Assert.Equals(MyScript.RunGetResponse("A", 1, 2), "3\n", "RunGetResponse, first call")
+  Assert.Equals(MyScript.RunGetResponse("B"), "1\n", "RunGetResponse has only its own parameters")
+  Assert.Equals(MyScript.Run("A", "B"), 2, "Run has only its own parameters")
+  hProcess = MyScript.RunNoWait("A")
+  hProcess.Wait()
+  Assert.Equals(hProcess.Value, 1, "RunNoWait has only its own parameters")
+  MyScript.RunReadWrite("A", "B", "C", "D")
+  MyScript.Wait(Script.WaitNonBlocking)
+  Assert.Equals(MyScript.Value, 4, "RunReadWrite has only its own parameters")
+  MyScript.Cmd.Insert(["A", "B"])
+  Assert.Equals(MyScript.RunGetResponse("C"), "1\n", "A change of what Cmd returned does not reach the next run")
+
+End
+
 Public Sub VerifyReadWrite()
 
   Dim MyScript As Script

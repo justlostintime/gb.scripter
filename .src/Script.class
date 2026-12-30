@@ -471,7 +471,6 @@ Public Sub run(...) As Integer
   Dim ExecArgs As String[] = $aCompiledScriptArgs.Copy()
 
   If $aCompiledScriptArgs Then
-    ExecArgs = $aCompiledScriptArgs
     ExecArgs.Insert(BuildRuntimeArgs(param.all))
     Verbose("$pScriptProcess  = Exec [" & ExecArgs.Join() & "] Wait")
     $pScriptProcess = Exec ExecArgs Wait
@@ -492,7 +491,6 @@ Public Sub RunNoWait(...) As Process
   Dim ExecArgs As String[] = $aCompiledScriptArgs.Copy()
 
   If $aCompiledScriptArgs Then
-    ExecArgs = $aCompiledScriptArgs
     ExecArgs.Insert(BuildRuntimeArgs(param.all))
     Verbose("$pScriptProcess  = Exec [" & ExecArgs.Join() & "]")
     $pScriptProcess = Exec ExecArgs
@@ -529,7 +527,6 @@ Public Sub RunGetResponse(...) As Variant
   Dim hProcess As Process
 
   If $aCompiledScriptArgs Then
-    ExecArgs = $aCompiledScriptArgs
     If Param.count > 0 Then
       RunTimeArgs = BuildRuntimeArgs(param.all)
       ExecArgs.Insert(RunTimeArgs)
@@ -595,7 +592,6 @@ Public Sub RunReadWrite(...) As Process
   Dim ExecArgs As String[] = $aCompiledScriptArgs.Copy()
 
   If $aCompiledScriptArgs Then
-    ExecArgs = $aCompiledScriptArgs
     ExecArgs.Insert(BuildRuntimeArgs(param.all))
     Verbose("$pScriptProcess  = Exec [" & ExecArgs.Join() & "] for Read Write as '_ScriptIO'")
     $pScriptProcess = Exec ExecArgs For Read Write As "_ScriptIO"
@@ -867,7 +863,7 @@ End
 
 Private Function cmd_Read() As String[]
 
-  Dim CmdArgs As String[] = $aCompiledScriptArgs
+  Dim CmdArgs As String[] = $aCompiledScriptArgs.Copy()
 
   CmdArgs.Insert($aUserParameters)
   Return CmdArgs
