@@ -24,6 +24,7 @@ Url=https://github.com/justlostintime
 License=GPL-2.0-or-later
 Prefix=1
 PackageName=westwood-gb-scripter-3.22.9
+PackageVersion=2
 PackageLastVersion="3.22.9"
 CreateEachDirectory=1
 RuntimeVersion="3.21"

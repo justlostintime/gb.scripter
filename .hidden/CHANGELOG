@@ -1,4 +1,9 @@
 * Wed Dec 30 2026 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.9
+- RunGetResponse works with scripts that write more than one error (they were ended by signal 13)
+- each Run of a Script object gets only its own parameters, they no longer add up
+- MyScript.Version is the version of the script; gb.scripter's own is Script.ScripterVersion
+- the generated program text no longer has hidden line marks in it
+- the regression test is repaired: all tests pass
 - Main in a module with the startup name works again (it stopped with "No startup method")
 - #Script Property=Name:"value" is accepted again after a change in Gambas's highlighter
 - with -g, errors of a running script name the script and its line
