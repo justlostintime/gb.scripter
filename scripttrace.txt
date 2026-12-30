@@ -1,31 +1,68 @@
-' Gambas module file
+' Gambas class file
 
 '' Added by gb.scripter to a script built with -g: names the lines of the script in the errors of the running program
 
 Private Const XREF As String = "script.linexref"
 
-'' A place as Error.Where gives it, "MMain.Sub.35", as "<script>:<line>"; unchanged when it is not known
-Public Sub Where(sWhere As String) As String
+'' A place as Error.Where gives it, "MMain.Sub.35", as "<script>:<line>"; unchanged when it is not known.\
+'' sFirst: a LineXref file that says what the script itself was made from, when it was generated (by gsh for example).\
+'' aBack: Error.Backtrace, the first known place in it is taken when sWhere is not one of the script (a library)
+Static Public Sub Where(sWhere As String, Optional sFirst As String, aBack As String[]) As String
 
-  Dim aPlace As String[] = Split(sWhere, ".")
-  Dim aRun As String[]
-  Dim sLine As String
-  Dim iLine, iOffset As Integer
+  Dim sPlace As String = Known(sWhere, sFirst)
+  Dim sCaller As String
 
-  If aPlace.Count <> 3 Or If Not IsInteger(aPlace[2]) Then Return sWhere
-  iLine = CInt(aPlace[2])
-  For Each sLine In Split(File.Load(XREF), "\n")
-    aRun = Split(sLine, "\t")
-    If aRun.Count < 5 Or If aRun[0] <> aPlace[0] Then Continue
-    iOffset = iLine - CInt(aRun[1])
-    If iOffset >= 0 And If iOffset < CInt(aRun[2]) Then Return File.Name(aRun[4]) & ":" & CStr(CInt(aRun[3]) + iOffset)
-  Next
+  If sPlace Then Return sPlace
+  If aBack Then
+    For Each sCaller In aBack
+      sPlace = Known(sCaller, sFirst)
+      If sPlace Then Return sPlace
+    Next
+  Endif
   Return sWhere
 
 End
 
+Static Private Sub Known(sWhere As String, sFirst As String) As String
+
+  Dim aPlace As String[] = Split(sWhere, ".")
+  Dim sFile, sFrom As String
+  Dim iLine, iFrom As Integer
+
+  If aPlace.Count <> 3 Or If Not IsInteger(aPlace[2]) Then Return ""
+  If Not Look(XREF, aPlace[0], CInt(aPlace[2]), ByRef sFile, ByRef iLine) Then Return ""
+  If sFirst And If Exist(sFirst) Then
+    If Look(sFirst, File.BaseName(sFile), iLine, ByRef sFrom, ByRef iFrom) Then
+      sFile = sFrom
+      iLine = iFrom
+    Endif
+  Endif
+  Return File.Name(sFile) & ":" & CStr(iLine)
+
+End
+
+'' Looks up a line in a file written by LineXref.Save
+Static Private Sub Look(sXref As String, sGenerated As String, iLine As Integer, ByRef sFile As String, ByRef iFrom As Integer) As Boolean
+
+  Dim aRun As String[]
+  Dim sRun As String
+  Dim iOffset As Integer
+
+  For Each sRun In Split(File.Load(sXref), "\n")
+    aRun = Split(sRun, "\t")
+    If aRun.Count < 5 Or If aRun[0] <> sGenerated Then Continue
+    iOffset = iLine - CInt(aRun[1])
+    If iOffset < 0 Or If iOffset >= CInt(aRun[2]) Then Continue
+    sFile = aRun[4]
+    iFrom = CInt(aRun[3]) + iOffset
+    Return True
+  Next
+  Return False
+
+End
+
 '' An error nobody caught: called before Gambas writes its own message and ends the program
-Public Sub Report()
+Static Public Sub Report()
 
   Dim sText As String = Error.Text
   Dim sPlace As String = Error.Where
