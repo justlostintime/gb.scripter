@@ -15,7 +15,8 @@
 
 Export
 
-Static Property Read Version As String Use $Version
+'' The version of gb.scripter itself. MyScript.Version is the version of the script (#Script Version)
+Static Property Read ScripterVersion As String
 '' used to define a blocking wait on script.wait()
 Public Const WaitBlocks As Boolean = False
 '' used to define a NonBlocking wait on script.wait()
@@ -118,7 +119,6 @@ Property OutputArchiveLocation As String   '' Put the generated executable in a 
 '' If nothing is provided then return with initialized object, compile nothing.
 Public Sub _new(Optional ScriptName As String = "", ScriptSource As String = "")
 
-  $Version = File.load("version")
   $sScriptName = ScriptName
   If ScriptSource <> "" Then
     $sScriptSource = ScriptSource
@@ -858,6 +858,12 @@ End
 Private Function Process_Read() As Process
 
   Return $pScriptProcess
+
+End
+
+Static Private Function ScripterVersion_Read() As String
+
+  Return Trim(File.Load("version"))
 
 End
 

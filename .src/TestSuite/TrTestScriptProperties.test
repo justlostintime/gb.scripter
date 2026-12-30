@@ -19,6 +19,9 @@ Public Sub aTestVersionProperty()
   Assert.Equals(MyScript.Title, "Gambas Script", "Ensure we can read the #Script properties Title")
   MyScript = New Script("HelloWorld", "#Script title=\"This Test Now\"\nPrint application.name;;user.name")
   Assert.Equals(MyScript.Title, "This Test Now", "Ensure we can read the #Script properties Title, not default")
+  MyScript = New Script("HelloWorld", "#Script Version=\"4.5.6\"\nPrint application.name;;user.name")
+  Assert.Equals(MyScript.Version, "4.5.6", "Ensure we can read the #Script properties Version, not default")
+  Assert.Equals(Script.ScripterVersion, Trim(File.Load("version")), "The version of gb.scripter itself")
 
 End
 
