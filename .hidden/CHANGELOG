@@ -1,3 +1,8 @@
+* Fri Jan 01 2027 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.9
+- package revision 3
+- Fedora, openSUSE, Mageia: the library is installed in /usr/lib/gambas3/westwood too, where the Gambas compiler looks
+  for it. Projects that use it did not compile there ("cannot find library"). The library itself is unchanged
+
 * Wed Dec 30 2026 Westwood Justlostiontime <justlostintime@gmail.com> 3.22.9
 - RunGetResponse works with scripts that write more than one error (they were ended by signal 13)
 - each Run of a Script object gets only its own parameters, they no longer add up
